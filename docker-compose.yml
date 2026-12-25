@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: relish
+      POSTGRES_PASSWORD: relish
+      POSTGRES_DB: relish
+    ports:
+      - "5432:5432"
+    volumes:
+      - relish_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relish -d relish"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://relish:relish@db:5432/relish
+      TAGGER_PROVIDER: mock
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DEFAULT_LAT: "28.6139"
+      DEFAULT_LON: "77.2090"
+      DEFAULT_TIMEZONE: Asia/Kolkata
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  relish_pg:
